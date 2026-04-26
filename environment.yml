@@ -1,0 +1,7 @@
+name: transfomer
+channels:
+    - defaults
+dependencies:
+    - python=3.12
+    - pytorch>=2.2
+    - sentencepiece>=0.2.0
