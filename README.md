@@ -1,4 +1,4 @@
-# 从 Tokenizer 到 Attention 可视化：手搓一个 Transformer 模型（0.023B）
+# 从零实现一个 Transformer（0.023B）：Tokenizer、Mask、训练与可视化
 
 完整代码：https://github.com/DaYangtuo247/transfomer-study
 
