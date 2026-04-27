@@ -70,6 +70,16 @@ def _remove_stale(path):
         path.unlink()
 
 
+def _display_piece(piece):
+    if piece.startswith("<") and piece.endswith(">"):
+        return piece
+    return piece.replace("\u2581", "") or " "
+
+
+def _display_pieces(pieces):
+    return [_display_piece(piece) for piece in pieces]
+
+
 def _resolve_checkpoint_path(checkpoint_path=Config.model_path):
     candidates = [
         Path(checkpoint_path),
@@ -241,10 +251,15 @@ def plot_attention_heatmap(
     attn,
     src_tokens,
     tgt_tokens,
-    head=0,
+    head=None,
     save_path=Config.outputs_dir / "attention.png",
 ):
-    weights = attn[0, head].detach().cpu()
+    if head is None:
+        weights = attn[0, :, :len(tgt_tokens), :len(src_tokens)].mean(dim=0).detach().cpu()
+        title_head = "Mean Heads"
+    else:
+        weights = attn[0, head, :len(tgt_tokens), :len(src_tokens)].detach().cpu()
+        title_head = f"Head {head}"
 
     attention_cmap = LinearSegmentedColormap.from_list(
         "attention_cmap",
@@ -262,14 +277,14 @@ def plot_attention_heatmap(
         vmax=float(weights.max()),
     )
     ax.set_title(
-        f"Cross-Attention Heatmap, Head {head} | layers={Config.n_layers}, heads={Config.n_heads}",
+        f"Cross-Attention Heatmap, {title_head} | layers={Config.n_layers}, heads={Config.n_heads}",
         fontsize=16,
         fontweight="bold",
         color="#0f172a",
         pad=18,
     )
     ax.set_xlabel("Key Position / English Source Token")
-    ax.set_ylabel("Query Position / Chinese Target Token")
+    ax.set_ylabel("Predicted Chinese Target Token")
     ax.set_xticks(range(len(src_tokens)))
     ax.set_yticks(range(len(tgt_tokens)))
     ax.set_xticklabels(src_tokens, rotation=35, ha="right")
@@ -296,9 +311,9 @@ def plot_attention_heatmap(
                 f"{value:.2f}",
                 ha="center",
                 va="center",
-                color="white" if is_dark_cell else "#1e293b",
+                color="#f8fafc" if is_dark_cell else "#64748b",
                 fontsize=annotation_fontsize,
-                fontweight="bold" if is_dark_cell else "normal",
+                fontweight="semibold" if is_dark_cell else "normal",
             )
 
     cbar = fig.colorbar(image, ax=ax, fraction=0.034, pad=0.035)
@@ -313,9 +328,9 @@ def plot_attention_heatmap(
 def plot_model_attention(
     checkpoint_path=Config.model_path,
     save_path=Config.outputs_dir / "attention.png",
-    head=0,
-    src_text="I need to book a train ticket from Beijing to Shanghai tomorrow morning.",
-    tgt_text="我需要预订一张明天早上从北京到上海的火车票。",
+    head=None,
+    src_text="I will take a train from Beijing to Shanghai to attend an important business meeting at next weekend.",
+    tgt_text="下个周末,我将乘坐北京到上海的火车参加一个重要的商务会议。",
 ):
     checkpoint_path = _resolve_checkpoint_path(checkpoint_path)
     if checkpoint_path is None:
@@ -351,8 +366,8 @@ def plot_model_attention(
     src_ids = tokenizer.encode(src_text)[:max_src_len] + [tokenizer.eos_id()]
     tgt_piece_ids = tokenizer.encode(tgt_text)[:max_tgt_len]
     tgt_ids = [tokenizer.bos_id()] + tgt_piece_ids
-    src_tokens = tokenizer.encode_pieces(src_text)[:max_src_len] + ["<eos>"]
-    tgt_tokens = ["<bos>"] + tokenizer.encode_pieces(tgt_text)[:max_tgt_len]
+    src_tokens = _display_pieces(tokenizer.encode_pieces(src_text)[:max_src_len]) + ["<eos>"]
+    tgt_tokens = _display_pieces(tokenizer.encode_pieces(tgt_text)[:max_tgt_len]) + ["<eos>"]
 
     src = torch.tensor([src_ids], dtype=torch.long, device=Config.device)
     tgt = torch.tensor([tgt_ids], dtype=torch.long, device=Config.device)

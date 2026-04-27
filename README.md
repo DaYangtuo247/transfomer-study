@@ -50,11 +50,11 @@ outputs/
 
 ![Attention](./outputs/attention.png)
 
-**功能**：可视化 Transformer 中 Self-Attention 或 Cross-Attention 的权重分布，用于模型可解释性分析。
+**功能**：可视化 Transformer 中 Cross-Attention 的权重分布，用于模型可解释性分析。默认图片展示所有 attention heads 的平均值；如果在代码里传入 `head=0` 等编号，可以查看单个 head。
 
 **坐标轴含义**：
 
-- Y 轴 (Query Position)：当前正在生成的词，或者当前正在关注的词。
+- Y 轴 (Predicted Target Token)：当前正在生成的中文 token。
 - X 轴 (Key Position)：输入序列中的词，或者被关注的词。
 
 **颜色含义**：颜色越深，表示注意力权重越大。也就是说，Y 轴上的词在生成时越依赖 X 轴上的词。
